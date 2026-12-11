@@ -21,6 +21,13 @@ class LoginPageStrings {
     required this.continueWithGoogle,
     required this.continueAsGuest,
     required this.confirmEmailSent,
+    required this.forgotPasswordButton,
+    required this.forgotPasswordTitle,
+    required this.forgotPasswordMessage,
+    required this.emailRequired,
+    required this.sendResetLinkButton,
+    required this.cancelButton,
+    required this.resetLinkSent,
   });
 
   final String signInSubtitle;
@@ -39,4 +46,22 @@ class LoginPageStrings {
   final String continueWithGoogle;
   final String continueAsGuest;
   final String confirmEmailSent;
+
+  /// The "Forgot password?" link under the password field (sign-in only).
+  final String forgotPasswordButton;
+
+  /// Title of the dialog that asks which email to send a reset link to.
+  final String forgotPasswordTitle;
+
+  /// Explains what the reset dialog does, above its email field.
+  final String forgotPasswordMessage;
+
+  /// Shown under the reset dialog's email field when it's left empty.
+  final String emailRequired;
+  final String sendResetLinkButton;
+  final String cancelButton;
+
+  /// Confirmation once the reset email is sent. Shouldn't promise that an
+  /// account exists: Supabase reports success for unknown addresses too.
+  final String resetLinkSent;
 }

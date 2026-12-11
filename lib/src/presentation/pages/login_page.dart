@@ -80,6 +80,24 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
+  /// Asks which email to send a reset link to (pre-filled from the sign-in
+  /// form), sends it, and confirms or reports the error in a snackbar.
+  Future<void> _forgotPassword(AuthCubit authCubit) async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (context) => _ForgotPasswordDialog(
+        initialEmail: _emailController.text.trim(),
+        strings: widget.strings,
+      ),
+    );
+    if (email == null || !mounted) return;
+
+    String? error;
+    await _run(() async => error = await authCubit.sendPasswordResetEmail(email));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? widget.strings.resetLinkSent)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final authCubit = context.read<AuthCubit>();
@@ -167,7 +185,16 @@ class _LoginPageState extends State<LoginPage> {
                           prefixIcon: const Icon(Icons.lock_outline),
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      if (!_isSignUp)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: _isSubmitting ? null : () => _forgotPassword(authCubit),
+                            child: Text(strings.forgotPasswordButton),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 18),
                       ElevatedButton(
                         onPressed: _isSubmitting ? null : () => _submitEmailPassword(authCubit),
                         child: _isSubmitting
@@ -196,6 +223,73 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({required this.initialEmail, required this.strings});
+
+  final String initialEmail;
+  final LoginPageStrings strings;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _emailController = TextEditingController(text: widget.initialEmail);
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(_emailController.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return AlertDialog(
+      title: Text(strings.forgotPasswordTitle),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(strings.forgotPasswordMessage),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _emailController,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.send,
+              onFieldSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: strings.emailLabel,
+                prefixIcon: const Icon(Icons.email_outlined),
+              ),
+              validator: (value) => (value == null || value.trim().isEmpty) ? strings.emailRequired : null,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.cancelButton),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(strings.sendResetLinkButton),
+        ),
+      ],
     );
   }
 }

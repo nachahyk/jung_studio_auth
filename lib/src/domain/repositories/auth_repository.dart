@@ -25,6 +25,22 @@ abstract class AuthRepository {
   Future<void> signInWithGoogle();
   Future<void> signOut();
 
+  /// Emails [email] a password-reset link. Succeeds whether or not an
+  /// account exists for it, so it can't be used to probe for accounts.
+  Future<void> sendPasswordResetEmail(String email);
+
+  /// Emits each time the user arrives back through a password-reset link.
+  /// They are signed in by then, but should be asked for a new password
+  /// before anything else.
+  Stream<void> passwordRecoveryRequests();
+
+  /// Sets a new password for the signed-in account.
+  Future<void> updatePassword(String newPassword);
+
+  /// Changes the signed-in account's password, after checking that
+  /// [currentPassword] is right. Throws [WrongPasswordException] if not.
+  Future<void> changePassword({required String currentPassword, required String newPassword});
+
   /// Records on the signed-in account that it has finished (or skipped) the
   /// first-run tour [tourId], so it isn't shown again on any device.
   Future<void> completeTour(String tourId);
@@ -39,4 +55,13 @@ abstract class AuthRepository {
     double? addressLat,
     double? addressLng,
   });
+}
+
+/// The password given to confirm a sensitive change (e.g. the current
+/// password, before changing it) was wrong.
+class WrongPasswordException implements Exception {
+  const WrongPasswordException();
+
+  @override
+  String toString() => 'WrongPasswordException';
 }

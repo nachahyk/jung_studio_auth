@@ -17,6 +17,7 @@ class AppUser {
     this.addressLng,
     this.createdAt,
     this.completedTours = const {},
+    this.hasPassword = false,
   });
 
   final String id;
@@ -35,6 +36,10 @@ class AppUser {
   /// user metadata), so each tour shows once per account, on any device.
   final Set<String> completedTours;
 
+  /// Whether this account signs in with an email and password (as opposed
+  /// to only Google, or being a guest) — i.e. has a password to change.
+  final bool hasPassword;
+
   String get displayName => fullName ?? email ?? 'Guest';
 
   bool hasCompletedTour(String tourId) => completedTours.contains(tourId);
@@ -51,5 +56,6 @@ class AppUser {
         addressLng: addressLng,
         createdAt: createdAt,
         completedTours: {...completedTours, tourId},
+        hasPassword: hasPassword,
       );
 }

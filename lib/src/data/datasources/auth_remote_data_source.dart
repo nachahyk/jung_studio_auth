@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/repositories/auth_repository.dart' show WrongPasswordException;
+
 /// The deep link Supabase/Google redirect back into the app on mobile.
 /// Must also be registered in Supabase Dashboard > Authentication >
 /// URL Configuration > Redirect URLs.
@@ -45,6 +47,45 @@ class AuthRemoteDataSource {
     );
   }
 
+  /// Emails [email] a link that signs the user back in for a password
+  /// change. Following it fires [AuthChangeEvent.passwordRecovery] (see
+  /// [onPasswordRecovery]). Supabase returns success even for an unknown
+  /// address, so this never reveals whether an account exists.
+  ///
+  /// Same redirect as Google sign-in: the Site URL on web, the app's deep
+  /// link on mobile (already in Supabase's Redirect URLs list).
+  Future<void> sendPasswordResetEmail(String email) {
+    return _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: kIsWeb ? null : oauthRedirectUrl,
+    );
+  }
+
+  /// Fires when the user arrives through a password-reset link: they now
+  /// hold a session, but only to choose a new password.
+  Stream<void> get onPasswordRecovery =>
+      _client.auth.onAuthStateChange.where((state) => state.event == AuthChangeEvent.passwordRecovery);
+
+  /// Signs in again with the current account's email and [password], to
+  /// prove the user knows it before a password change. A fresh sign-in also
+  /// satisfies Supabase's optional "Secure password change" setting, which
+  /// otherwise asks for reauthentication on sessions older than a day.
+  /// Throws [WrongPasswordException] when [password] is wrong.
+  Future<void> verifyPassword(String password) async {
+    final email = _client.auth.currentUser?.email;
+    if (email == null) throw const WrongPasswordException();
+    try {
+      await _client.auth.signInWithPassword(email: email, password: password);
+    } on AuthException catch (error) {
+      if (error.code == 'invalid_credentials') throw const WrongPasswordException();
+      rethrow;
+    }
+  }
+
+  Future<void> updatePassword(String newPassword) {
+    return _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 
   /// Adds [tourId] to the signed-in account's `completed_tours` user
@@ -87,6 +128,14 @@ class AuthRemoteDataSource {
 
 /// Reads the `completed_tours` list out of Supabase auth user metadata,
 /// tolerating it being absent or malformed.
+/// Whether a Supabase auth user can sign in with a password: one of their
+/// linked providers is `email` (Google-only and anonymous users have none).
+bool hasPasswordFromAppMetadata(Map<String, dynamic> appMetadata) {
+  final providers = appMetadata['providers'];
+  if (providers is List) return providers.contains('email');
+  return appMetadata['provider'] == 'email';
+}
+
 Set<String> completedToursFromMetadata(Map<String, dynamic>? metadata) {
   final raw = metadata?['completed_tours'];
   return raw is List ? raw.whereType<String>().toSet() : <String>{};

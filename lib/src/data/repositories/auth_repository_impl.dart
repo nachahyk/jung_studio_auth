@@ -39,6 +39,7 @@ class AuthRepositoryImpl implements AuthRepository {
       // back empty just because the profile row lacks it.
       createdAt: DateTime.tryParse((row?['created_at'] as String?) ?? '') ?? DateTime.tryParse(user.createdAt),
       completedTours: completedToursFromMetadata(user.userMetadata),
+      hasPassword: !user.isAnonymous && hasPasswordFromAppMetadata(user.appMetadata),
     );
   }
 
@@ -73,6 +74,21 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> signInWithGoogle() => _remoteDataSource.signInWithGoogle();
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) => _remoteDataSource.sendPasswordResetEmail(email);
+
+  @override
+  Stream<void> passwordRecoveryRequests() => _remoteDataSource.onPasswordRecovery;
+
+  @override
+  Future<void> updatePassword(String newPassword) => _remoteDataSource.updatePassword(newPassword);
+
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    await _remoteDataSource.verifyPassword(currentPassword);
+    await _remoteDataSource.updatePassword(newPassword);
+  }
 
   @override
   Future<void> signOut() => _remoteDataSource.signOut();

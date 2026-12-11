@@ -24,6 +24,13 @@ class AuthAuthenticated extends AppAuthState {
   List<Object?> get props => [user];
 }
 
+/// Signed in through a password-reset link: the user must choose a new
+/// password before going anywhere else. Still an [AuthAuthenticated], so
+/// anything that only asks "signed in or not" keeps working unchanged.
+class AuthPasswordRecovery extends AuthAuthenticated {
+  const AuthPasswordRecovery(super.user);
+}
+
 class AuthUnauthenticated extends AppAuthState {
   const AuthUnauthenticated();
 }

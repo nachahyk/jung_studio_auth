@@ -11,6 +11,10 @@ class _Repo implements AuthRepository {
   final saved = <String>[];
 
   @override
+  Stream<void> passwordRecoveryRequests() => const Stream.empty();
+
+
+  @override
   Stream<AppUser?> authStateChanges() => Stream.value(user);
 
   @override
