@@ -18,12 +18,21 @@ class LoginPage extends StatefulWidget {
     this.appIcon = Icons.storefront_outlined,
     this.maxContentWidth = 480,
     required this.strings,
+    this.onBack,
+    this.showContinueAsGuest = true,
   });
 
   final String appName;
   final IconData appIcon;
   final double maxContentWidth;
   final LoginPageStrings strings;
+
+  /// Shows a back arrow at the top-left when set, e.g. to return to the app
+  /// picker the user came from.
+  final VoidCallback? onBack;
+
+  /// Off when the user is already a guest and came here to sign in.
+  final bool showContinueAsGuest;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -106,6 +115,14 @@ class _LoginPageState extends State<LoginPage> {
     final strings = widget.strings;
 
     return Scaffold(
+      appBar: widget.onBack == null
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: BackButton(onPressed: widget.onBack),
+            ),
       body: BlocListener<AuthCubit, AppAuthState>(
         listener: (context, state) {
           if (state is AuthError) {
@@ -210,11 +227,13 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: _isSubmitting ? null : () => setState(() => _isSignUp = !_isSignUp),
                         child: Text(_isSignUp ? strings.toggleToSignIn : strings.toggleToSignUp),
                       ),
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: _isSubmitting ? null : () => _run(authCubit.signInAnonymously),
-                        child: Text(strings.continueAsGuest),
-                      ),
+                      if (widget.showContinueAsGuest) ...[
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: _isSubmitting ? null : () => _run(authCubit.signInAnonymously),
+                          child: Text(strings.continueAsGuest),
+                        ),
+                      ],
                     ],
                   ),
                 ),
