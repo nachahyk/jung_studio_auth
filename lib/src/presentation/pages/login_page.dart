@@ -16,6 +16,7 @@ class LoginPage extends StatefulWidget {
     super.key,
     required this.appName,
     this.appIcon = Icons.storefront_outlined,
+    this.appLogo,
     this.maxContentWidth = 480,
     required this.strings,
     this.onBack,
@@ -24,6 +25,9 @@ class LoginPage extends StatefulWidget {
 
   final String appName;
   final IconData appIcon;
+
+  /// The app's own logo artwork; shown in place of [appIcon] when set.
+  final ImageProvider? appLogo;
   final double maxContentWidth;
   final LoginPageStrings strings;
 
@@ -140,7 +144,18 @@ class _LoginPageState extends State<LoginPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(widget.appIcon, size: 56, color: colorScheme.primary),
+                      if (widget.appLogo case final logo?)
+                        Center(
+                          child: Image(
+                            image: logo,
+                            width: 112,
+                            height: 112,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
+                          ),
+                        )
+                      else
+                        Icon(widget.appIcon, size: 56, color: colorScheme.primary),
                       const SizedBox(height: 12),
                       Text(
                         widget.appName,
